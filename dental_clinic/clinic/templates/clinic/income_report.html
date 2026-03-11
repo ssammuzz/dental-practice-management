@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Informe de Ingresos - {{ month }}</h1>
+    <button onclick="window.print()" class="btn btn-outline-dark">🖨️ Imprimir Reporte</button>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white shadow">
+            <div class="card-body text-center">
+                <h5 class="card-title">Recaudación Total</h5>
+                <h2 class="display-4">${{ total_income }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header">Desglose por Método</div>
+            <div class="card-body">
+                <div class="row">
+                    {% for m in by_method %}
+                    <div class="col-md-4 text-center">
+                        <h5>{{ m.method|capfirst }}</h5>
+                        <h3 class="text-primary">${{ m.total }}</h3>
+                    </div>
+                    {% empty %}
+                    <p class="text-center text-muted">Sin datos suficientes este mes.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header">Detalle de Pagos Recibidos</div>
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Paciente</th>
+                    <th>Factura #</th>
+                    <th>Método</th>
+                    <th>Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td>{{ p.date|date:"d/m/Y" }}</td>
+                    <td>{{ p.invoice.patient }}</td>
+                    <td>{{ p.invoice.id }}</td>
+                    <td>{{ p.get_method_display }}</td>
+                    <td class="text-success"><strong>${{ p.amount }}</strong></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center">No hay pagos registrados este mes.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+@media print {
+    .btn { display: none !important; }
+    .card { border: 1px solid #ddd !important; box-shadow: none !important; }
+}
+</style>
+{% endblock %}

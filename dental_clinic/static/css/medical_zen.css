@@ -1,0 +1,89 @@
+:root {
+    --primary-color: #00a8a8; /* Turquesa Médico */
+    --secondary-color: #e0f7f7;
+    --background-light: #f4f9f9;
+    --text-dark: #2c3e50;
+    --border-radius: 12px;
+}
+
+body {
+    background-color: var(--background-light);
+    color: var(--text-dark);
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Navbar Elegante */
+.navbar {
+    background-color: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 1rem 0;
+}
+
+.navbar-brand {
+    color: var(--primary-color) !important;
+    font-weight: 700;
+}
+
+/* Tarjetas Zen */
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+}
+
+.card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #f0f0f0;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+}
+
+/* INPUTS - CORRECCIÓN DE MÁRGENES Y COLORES */
+.form-control, .form-select {
+    border-radius: 8px !important;
+    border: 1px solid #e0e0e0 !important;
+    padding: 12px 15px !important;
+    background-color: #ffffff !important;
+    color: var(--text-dark) !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 0.25rem rgba(0, 168, 168, 0.1) !important;
+    outline: none !important;
+}
+
+/* Input Group (Cajas con iconos) */
+.input-group-text {
+    background-color: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    border-right: none !important;
+    border-radius: 8px 0 0 8px !important;
+    color: var(--primary-color) !important;
+}
+
+.input-group .form-control {
+    border-left: none !important;
+    border-radius: 0 8px 8px 0 !important;
+}
+
+/* Botones */
+.btn {
+    border-radius: 8px;
+    padding: 10px 24px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-info {
+    background-color: #0dcaf0;
+    border-color: #0dcaf0;
+}
+
+.badge {
+    padding: 6px 12px;
+    border-radius: 30px;
+}

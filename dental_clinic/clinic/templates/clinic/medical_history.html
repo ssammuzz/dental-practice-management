@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Historial Clínico de {{ patient.first_name }} {{ patient.last_name }}</h1>
+    <div>
+        <button onclick="history.back()" class="btn btn-secondary">Volver</button>
+        <a href="{% url 'add_medical_history_entry' patient.pk %}" class="btn btn-primary">Nueva entrada</a>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card mb-4">
+    <div class="card-header">
+        Notas generales del historial
+    </div>
+    <div class="card-body">
+        <p>{{ medical_history.notes|default:"No hay notas generales."|linebreaks }}</p>
+        <!-- Podrías agregar un botón para editar las notas generales más adelante -->
+    </div>
+</div>
+
+<h2>Entradas del historial</h2>
+
+{% if entries %}
+    <div class="list-group">
+        {% for entry in entries %}
+            <div class="list-group-item list-group-item-action flex-column align-items-start">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">{{ entry.title }}</h5>
+                    <small>{{ entry.date|date:"d/m/Y H:i" }}</small>
+                </div>
+                <p class="mb-1"><strong>Tipo:</strong> {{ entry.get_entry_type_display }}</p>
+                <p class="mb-1">{{ entry.description|linebreaks }}</p>
+                {% if entry.attachments %}
+                    <p class="mb-1">
+                        <strong>Adjunto:</strong> 
+                        <a href="{{ entry.attachments.url }}" target="_blank">Ver archivo</a>
+                    </p>
+                {% endif %}
+                {% if entry.created_by %}
+                    <small>Creado por: {{ entry.created_by.username }}</small>
+                {% endif %}
+                <div class="mt-2">
+                    <a href="{% url 'edit_medical_history_entry' entry.pk %}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{% url 'delete_medical_history_entry' entry.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No hay entradas en el historial. <a href="{% url 'add_medical_history_entry' patient.pk %}">Agrega la primera</a>.</p>
+{% endif %}
+{% endblock %}

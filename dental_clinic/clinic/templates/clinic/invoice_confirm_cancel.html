@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Anular Factura {{ invoice.number }}</h1>
+<div class="card border-danger shadow mt-4">
+    <div class="card-header bg-danger text-white">¡ATENCIÓN!</div>
+    <div class="card-body">
+        <p>¿Estás seguro de que deseas anular esta factura? Esta acción cambiará su estado a <strong>ANULADA</strong> y no podrá ser cobrada.</p>
+        <div class="alert alert-warning">
+            <strong>Nota:</strong> Solo puedes anular facturas que no tengan pagos registrados. Si ya recibiste dinero, debes anular los pagos primero (opción disponible en futuras actualizaciones).
+        </div>
+        <p><strong>Paciente:</strong> {{ invoice.patient }}</p>
+        <p><strong>Total:</strong> ${{ invoice.total_amount }}</p>
+        
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-lg">Sí, Anular Factura</button>
+            <button type="button" onclick="history.back()" class="btn btn-secondary btn-lg">Cancelar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

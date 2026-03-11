@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Eliminar Diagnóstico</h1>
+<div class="alert alert-danger">
+    ¿Estás seguro de que deseas eliminar este diagnóstico? Esta acción no se puede deshacer.
+    <br><br>
+    <strong>Descripción:</strong> {{ object.description|truncatechars:100 }}
+</div>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Confirmar Eliminación</button>
+    <button type="button" onclick="history.back()" class="btn btn-secondary">Cancelar</button>
+</form>
+{% endblock %}

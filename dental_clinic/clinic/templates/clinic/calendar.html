@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0"><i class="bi bi-calendar3 me-2 text-primary"></i>Agenda de Citas</h1>
+    <div>
+        <a href="{% url 'appointment_create' %}" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> Nueva Cita
+        </a>
+        <a href="{% url 'appointment_list' %}" class="btn btn-outline-secondary ms-2">
+            <i class="bi bi-list-ul me-1"></i> Vista Lista
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+        <div id="loading" style="display:none;" class="text-center mb-3">
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            <span class="ms-2 text-muted">Sincronizando agenda...</span>
+        </div>
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Estilos y Librerías -->
+<link href="{% static 'vendor/sweetalert2/sweetalert2.min.css' %}" rel="stylesheet">
+<style>
+    #calendar {
+        max-width: 1100px;
+        margin: 0 auto;
+        min-height: 700px;
+    }
+    .fc-event {
+        cursor: pointer;
+        padding: 2px 5px;
+        border: none !important;
+        border-radius: 4px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .fc-toolbar-title {
+        font-size: 1.25rem !important;
+        font-weight: 600;
+        text-transform: capitalize;
+    }
+    .fc-button-primary {
+        background-color: var(--primary-color) !important;
+        border-color: var(--primary-color) !important;
+    }
+</style>
+
+<!-- Scripts -->
+<script src="{% static 'vendor/fullcalendar/index.global.min.js' %}"></script>
+<script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var calendarEl = document.getElementById('calendar');
+    var loadingEl = document.getElementById('loading');
+    
+    // Definimos la función de actualización ANTES de configurar el calendario
+    function updateAppointment(event, revertFunc) {
+        const year = event.start.getFullYear();
+        const month = String(event.start.getMonth() + 1).padStart(2, '0');
+        const day = String(event.start.getDate()).padStart(2, '0');
+        const hours = String(event.start.getHours()).padStart(2, '0');
+        const minutes = String(event.start.getMinutes()).padStart(2, '0');
+        const seconds = String(event.start.getSeconds()).padStart(2, '0');
+
+        const localISO = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+
+        fetch("{% url 'update_appointment_drag' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                id: event.id,
+                start: localISO,
+            })
+        })
+        .then(async response => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Error');
+            
+            Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            }).fire({
+                icon: 'success',
+                title: 'Cita actualizada'
+            });
+        })
+        .catch(error => {
+            if (revertFunc) revertFunc();
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atención',
+                text: error.message,
+                confirmButtonColor: '#00a8a8'
+            });
+        });
+    }
+
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+        timeZone: 'local',
+        initialView: 'timeGridWeek',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        locale: 'es',
+        slotMinTime: '07:00:00',
+        slotMaxTime: '22:00:00',
+        allDaySlot: false,
+        editable: true,
+        selectable: true,
+        events: "{% url 'appointments_json' %}",
+        
+        loading: function(isLoading) {
+            loadingEl.style.display = isLoading ? 'block' : 'none';
+        },
+
+        eventClick: function(info) {
+            window.location.href = `/appointments/${info.event.id}/?from=calendar`;
+        },
+
+        eventDrop: function(info) {
+            updateAppointment(info.event, info.revert);
+        },
+
+        eventResize: function(info) {
+            updateAppointment(info.event, info.revert);
+        },
+
+        eventSourceFailure: function(error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error de carga',
+                text: 'No se pudieron sincronizar las citas.',
+                confirmButtonColor: '#00a8a8'
+            });
+        }
+    });
+    
+    // ¡ESTA ES LA LÍNEA MÁGICA QUE FALTABA!
+    calendar.render();
+});
+</script>
+{% endblock %}

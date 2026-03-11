@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">
+                <i class="bi bi-file-earmark-medical me-2 text-primary"></i>
+                {% if form.instance.pk %}Editar{% else %}Nuevo{% endif %} Plan de Tratamiento
+            </h1>
+            <button type="button" onclick="history.back()" class="btn btn-sm btn-outline-secondary">Cancelar</button>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white pt-3">
+                <h6 class="text-muted small text-uppercase fw-bold mb-0">Paciente:</h6>
+                <p class="h5 mb-0 text-dark">{{ patient }}</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">{{ field.label }}</label>
+                            {% if field.name == 'is_active' %}
+                                <div class="form-check form-switch fs-5">
+                                    {{ field }}
+                                    <label class="form-check-label text-muted small" for="{{ field.id_for_label }}">Plan Activo</label>
+                                </div>
+                            {% else %}
+                                {{ field }}
+                            {% endif %}
+                            {% if field.errors %}
+                                <div class="text-danger small">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                            <i class="bi bi-folder-plus me-2"></i>Crear Plan de Tratamiento
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

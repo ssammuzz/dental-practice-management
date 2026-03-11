@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Estilos Modernos SaaS */
+    .card-hover:hover {
+        transform: translateY(-3px);
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    .progress {
+        height: 12px;
+        border-radius: 10px;
+        background-color: #e9ecef;
+    }
+    .progress-bar {
+        border-radius: 10px;
+        background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%);
+    }
+    .treatment-item {
+        border-left: 5px solid #dee2e6;
+        transition: all 0.2s;
+    }
+    .treatment-item.completed {
+        border-left-color: #28a745;
+        background-color: #f8fff9;
+    }
+    .treatment-item.pending {
+        border-left-color: #ffc107;
+    }
+    .badge-pill {
+        padding: 0.5em 1em;
+        border-radius: 50px;
+        font-weight: 500;
+    }
+    .action-btn {
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        transition: all 0.2s;
+    }
+    .action-btn:hover {
+        transform: scale(1.1);
+    }
+    
+    @media print {
+        .d-print-none, .btn, .card-header-actions, .add-form { display: none !important; }
+        .card { border: none !important; box-shadow: none !important; }
+        .container { width: 100% !important; max-width: 100% !important; }
+    }
+</style>
+
+<!-- Header Principal -->
+<div class="container-fluid py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-6">
+            <nav aria-label="breadcrumb" class="d-print-none">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'patient_detail' plan.patient.pk %}" class="text-decoration-none">{{ plan.patient }}</a></li>
+                    <li class="breadcrumb-item active">Plan de Tratamiento</li>
+                </ol>
+            </nav>
+            <div class="d-flex align-items-center">
+                <div class="bg-primary text-white p-3 rounded-3 me-3 d-print-none shadow-sm">
+                    <i class="bi bi-file-earmark-medical fs-2"></i>
+                </div>
+                <div>
+                    <h2 class="h3 fw-bold mb-0">Plan de Tratamiento #{{ plan.id }}</h2>
+                    <p class="text-muted mb-0">Creado el {{ plan.created_at|date:"d M, Y" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 text-lg-end mt-3 mt-lg-0 d-print-none">
+            <button onclick="window.print()" class="btn btn-white border shadow-sm me-2">
+                <i class="bi bi-printer me-2"></i>Imprimir Presupuesto
+            </button>
+            <a href="{% url 'generate_invoice' plan.id %}" class="btn btn-success shadow-sm">
+                <i class="bi bi-receipt me-2"></i>Generar Factura
+            </a>
+            <a href="{% url 'treatment_plan_delete' plan.id %}" class="btn btn-outline-danger shadow-sm ms-2" onclick="return confirm('¿Borrar todo el plan?')">
+                <i class="bi bi-trash"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Barra de Progreso del Plan -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-dark">Progreso del Tratamiento</span>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                            {{ completed_count }} de {{ total_count }} completados ({{ progress_percentage }}%)
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 12px; background-color: #f0f2f5;">
+                        <div class="progress-bar" role="progressbar" 
+                             style="width: {{ progress_percentage }}%; background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%); transition: width 0.6s ease;" 
+                             aria-valuenow="{{ progress_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar: Información y Añadir -->
+        <div class="col-lg-4 d-print-none">
+            <!-- Card Información -->
+            <div class="card shadow-sm border-0 mb-4 card-hover">
+                <div class="card-header bg-white border-0 py-3 fw-bold">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>Resumen del Plan
+                </div>
+                <div class="card-body pt-0">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Estado:</span>
+                        {% if plan.is_active %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle badge-pill">Activo</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle badge-pill">Inactivo</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Total Presupuesto:</span>
+                        <span class="h5 fw-bold text-primary mb-0">${{ total_plan }}</span>
+                    </div>
+                    <hr class="text-muted opacity-25">
+                    <p class="small text-muted mb-1">Notas Internas:</p>
+                    <p class="bg-light p-2 rounded small">{{ plan.notes|default:"Sin notas adicionales." }}</p>
+                </div>
+            </div>
+
+            <!-- Formulario Añadir (Quick Add) -->
+            <div class="card shadow-sm border-0 add-form">
+                <div class="card-header bg-white border-0 py-3 fw-bold">
+                    <i class="bi bi-plus-circle me-2 text-success"></i>Añadir Tratamiento
+                </div>
+                <div class="card-body pt-0">
+                    <form action="{% url 'add_treatment_plan_item' plan.id %}" method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Seleccionar Servicio</label>
+                            <select name="treatment" class="form-select bg-light border-0" required>
+                                <option value="" disabled selected>Elegir tratamiento...</option>
+                                {% for t in treatments %}
+                                    <option value="{{ t.id }}">{{ t.name }} - ${{ t.default_price }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Cantidad</label>
+                                <input type="number" name="quantity" value="1" min="1" class="form-control bg-light border-0 text-center">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Descuento ($)</label>
+                                <input type="number" name="discount" value="0.00" step="0.01" min="0" class="form-control bg-light border-0 text-center">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2 shadow-sm">
+                            <i class="bi bi-plus-lg me-2"></i>Agregar al Plan
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main: Lista de Tratamientos -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Listado de Tratamientos</h5>
+                    <span class="text-muted small">{{ plan.items.count }} items en total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3 border-0">Tratamiento</th>
+                                    <th class="text-center py-3 border-0">Cant.</th>
+                                    <th class="text-end py-3 border-0">Subtotal</th>
+                                    <th class="text-center py-3 border-0">Estado</th>
+                                    <th class="text-end pe-4 py-3 border-0 d-print-none">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in plan.items.all %}
+                                <tr class="treatment-item {% if item.status == 'completed' %}completed{% else %}pending{% endif %}">
+                                    <td class="ps-4">
+                                        <div class="fw-bold">{{ item.treatment.name }}</div>
+                                        <div class="text-muted x-small">${{ item.unit_price }} c/u {% if item.discount > 0 %}- Descuento: ${{ item.discount }}{% endif %}</div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-light text-dark border">{{ item.quantity }}</span>
+                                    </td>
+                                    <td class="text-end fw-bold text-primary">
+                                        ${{ item.subtotal }}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.status == 'completed' %}
+                                            <span class="badge bg-success badge-pill">
+                                                <i class="bi bi-check-circle me-1"></i>Realizado
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark badge-pill">
+                                                <i class="bi bi-clock me-1"></i>Pendiente
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4 d-print-none">
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a href="{% url 'toggle_treatment_item_status' item.pk %}" 
+                                               class="action-btn {% if item.status == 'completed' %}btn btn-outline-secondary{% else %}btn btn-success{% endif %}"
+                                               title="{% if item.status == 'completed' %}Marcar como pendiente{% else %}Marcar como terminado{% endif %}">
+                                                <i class="bi {% if item.status == 'completed' %}bi-arrow-counterclockwise{% else %}bi-check-lg{% endif %}"></i>
+                                            </a>
+                                            <a href="{% url 'delete_treatment_plan_item' item.pk %}" 
+                                               class="action-btn btn btn-outline-danger"
+                                               onclick="return confirm('¿Seguro que quieres quitar este tratamiento del plan?')"
+                                               title="Eliminar del plan">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-clipboard-x fs-1 d-block mb-2"></i>
+                                        No hay tratamientos cargados en este plan.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="bg-light">
+                                <tr>
+                                    <td colspan="2" class="ps-4 py-3 fw-bold">TOTAL ESTIMADO</td>
+                                    <td class="text-end py-3 fw-bold text-primary h4 mb-0">${{ total_plan }}</td>
+                                    <td colspan="2" class="d-print-none"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pie de Factura para Impresión -->
+            <div class="d-none d-print-block mt-5">
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <hr class="w-75 mx-auto">
+                        <p>Firma de la Clínica</p>
+                    </div>
+                    <div class="col-6 text-center">
+                        <hr class="w-75 mx-auto">
+                        <p>Firma del Paciente / Tutor</p>
+                    </div>
+                </div>
+                <div class="mt-4 p-3 bg-light rounded small">
+                    <strong>Nota Legal:</strong> {{ clinic.invoice_footer|default:"Este documento es un presupuesto informativo y no representa una factura legal hasta que el servicio sea realizado y facturado." }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0"><i class="bi bi-list-check me-2 text-primary"></i>Listado de Citas</h1>
+    <a href="{% url 'appointment_create' %}" class="btn btn-primary shadow-sm">
+        <i class="bi bi-plus-circle me-1"></i> Nueva Cita
+    </a>
+</div>
+
+<!-- Buscador de Citas -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body bg-light bg-opacity-50">
+        <form id="search-form" method="get" class="row g-2 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="search-input" name="q" class="form-control border-start-0 ps-0" placeholder="Buscar por paciente o motivo..." value="{{ request.GET.q }}">
+                </div>
+            </div>
+            <div class="col-md-2 text-end">
+                {% if request.GET.order == 'date' %}
+                    <a href="?order=-date" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-sort-down"></i> Antiguas
+                    </a>
+                {% else %}
+                    <a href="?order=date" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-sort-up"></i> Recientes
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">
+                        <a href="?order={% if request.GET.order == 'date' %}-date{% else %}date{% endif %}" class="text-decoration-none text-primary">
+                            Fecha y Hora <i class="bi bi-arrow-down-up small"></i>
+                        </a>
+                    </th>
+                    <th>Paciente</th>
+                    <th>Motivo</th>
+                    <th>Estado</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="appointment-results">
+                {% include "clinic/appointment_list_results.html" %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('search-input');
+        const resultsBody = document.getElementById('appointment-results');
+
+        searchInput.addEventListener('input', function() {
+            const query = searchInput.value;
+            const order = new URLSearchParams(window.location.search).get('order') || '-date';
+            
+            fetch(`?q=${query}&order=${order}`, {
+                headers: {
+                    'x-requested-with': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.text())
+            .then(html => {
+                resultsBody.innerHTML = html;
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Generar Factura para {{ plan.patient }}</h1>
+    <a href="{% url 'treatment_plan_detail' plan.pk %}" class="btn btn-secondary">Volver al Plan</a>
+</div>
+
+<div class="alert alert-info">
+    Selecciona los tratamientos que deseas incluir en esta factura. Por defecto se han marcado los tratamientos terminados.
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="card shadow">
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+                        <th>Tratamiento</th>
+                        <th>Estado</th>
+                        <th>Cant.</th>
+                        <th>Precio Unit.</th>
+                        <th>Desc.</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="items" value="{{ item.id }}" class="item-checkbox" 
+                            {% if item.status == 'completed' %}checked{% endif %}>
+                        </td>
+                        <td>{{ item.treatment.name }}</td>
+                        <td>
+                            <span class="badge {% if item.status == 'completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ item.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ item.quantity }}</td>
+                        <td>${{ item.unit_price }}</td>
+                        <td>${{ item.discount }}</td>
+                        <td><strong>${{ item.subtotal }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <label class="form-label">Notas de la factura (opcional)</label>
+                    <textarea name="notes" class="form-control" rows="2" placeholder="Ej: Pago parcial del tratamiento de ortodoncia..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <div class="card bg-light">
+                        <div class="card-body text-end">
+                            <h5>Fecha de vencimiento:</h5>
+                            <input type="date" name="due_date" class="form-control d-inline-block w-auto mb-3" required value="{{ default_due_date|date:'Y-m-d' }}">
+                            <p class="text-muted small">Por defecto: 30 días a partir de hoy.</p>
+                            <button type="submit" class="btn btn-success btn-lg">Crear Factura Seleccionada</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    // Seleccionar/Deseleccionar todos
+    document.getElementById('select-all').addEventListener('click', function() {
+        const checkboxes = document.querySelectorAll('.item-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+</script>
+{% endblock %}

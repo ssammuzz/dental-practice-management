@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Detalle de cita</h1>
+<div class="card">
+    <div class="card-body">
+        <p><strong>Paciente:</strong> <a href="{% url 'patient_detail' appointment.patient.pk %}">{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</a></p>
+        <p><strong>Fecha:</strong> {{ appointment.date|date:"d/m/Y" }}</p>
+        <p><strong>Hora:</strong> {{ appointment.time|time:"H:i" }}</p>
+        <p><strong>Duración:</strong> {{ appointment.duration }} minutos</p>
+        <p><strong>Motivo:</strong> {{ appointment.reason|default:"-" }}</p>
+        <p><strong>Notas:</strong> {{ appointment.notes|default:"-" }}</p>
+        <p><strong>Estado:</strong> {{ appointment.get_status_display }}</p>
+    </div>
+    <div class="card-footer text-end">
+        <a href="{% url 'appointment_update' appointment.pk %}" class="btn btn-warning">Editar</a>
+        
+        {% if request.GET.from == 'dashboard' %}
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Volver al Inicio</a>
+        {% elif request.GET.from == 'calendar' %}
+            <a href="{% url 'appointment_calendar' %}" class="btn btn-secondary">Volver a la Agenda</a>
+        {% else %}
+            <a href="{% url 'appointment_list' %}" class="btn btn-secondary">Volver al Listado</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

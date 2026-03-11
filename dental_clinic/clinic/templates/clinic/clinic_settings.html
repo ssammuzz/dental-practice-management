@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-0">Configuración de la Clínica</h1>
+            <p class="text-muted small">Personaliza la identidad y los ajustes financieros de tu consultorio.</p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary px-4 shadow-sm">
+            <i class="bi bi-arrow-left me-2"></i>Volver al Inicio
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Card 1: Datos de Identidad -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-building me-2 text-primary"></i>Datos de Identidad</h5>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div class="row">
+                            <div class="col-md-7 mb-3">
+                                <label class="form-label small fw-bold">Nombre de la Clínica</label>
+                                <input type="text" name="name" class="form-control bg-light border-0" value="{{ setting.name }}" required>
+                            </div>
+                            <div class="col-md-5 mb-3">
+                                <label class="form-label small fw-bold">Identificación Fiscal (NIT/RUT/ID)</label>
+                                <input type="text" name="tax_number" class="form-control bg-light border-0" value="{{ setting.tax_number }}">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Dirección Completa</label>
+                            <textarea name="address" class="form-control bg-light border-0" rows="2" required>{{ setting.address }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Teléfono de contacto</label>
+                                <input type="text" name="phone" class="form-control bg-light border-0" value="{{ setting.phone }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Correo electrónico</label>
+                                <input type="email" name="email" class="form-control bg-light border-0" value="{{ setting.email }}" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Logo de la Clínica</label>
+                            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 border border-dashed">
+                                {% if setting.logo %}
+                                    <img src="{{ setting.logo.url }}" alt="Logo" style="max-height: 80px;" class="rounded shadow-sm">
+                                {% else %}
+                                    <div class="bg-secondary-subtle p-3 rounded text-muted">
+                                        <i class="bi bi-image fs-3"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <input type="file" name="logo" class="form-control form-control-sm border-0" accept="image/*">
+                                    <small class="text-muted">PNG con fondo transparente recomendado.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Configuración Fiscal y Moneda (NUEVO) -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-cash-stack me-2 text-success"></i>Configuración Fiscal y Moneda</h5>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Nombre del Impuesto Local</label>
+                                <input type="text" name="tax_name" class="form-control bg-light border-0" value="{{ setting.tax_name }}" placeholder="IVA, IGV, RUT...">
+                                <small class="text-muted">Ejemplo: IVA en México, IGV en Perú.</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Porcentaje de Impuesto (%)</label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" name="tax_percentage" class="form-control bg-light border-0" value="{{ setting.tax_percentage }}">
+                                    <span class="input-group-text bg-light border-0">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Símbolo de Moneda</label>
+                                <input type="text" name="currency_symbol" class="form-control bg-light border-0 text-center fw-bold" value="{{ setting.currency_symbol }}" maxlength="5">
+                                <small class="text-muted">Ejemplo: $, Q, L, Bs.</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-bold">Código ISO de Moneda</label>
+                                <input type="text" name="currency_code" class="form-control bg-light border-0 text-center fw-bold text-uppercase" value="{{ setting.currency_code }}" maxlength="3">
+                                <small class="text-muted">Ejemplo: MXN, PEN, COP, USD.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón de Guardar Principal -->
+                <div class="card border-0 bg-transparent mb-5">
+                    <div class="card-body p-0 text-end">
+                        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 shadow">
+                            <i class="bi bi-check2-circle me-2"></i>Guardar Toda la Configuración
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 bg-info-subtle border-info border-opacity-25 mb-4 sticky-top d-none d-lg-block" style="top: 100px; z-index: 10;">
+                    <div class="card-body">
+                        <h6 class="fw-bold"><i class="bi bi-lightbulb me-2 text-info"></i>Consejo Pro</h6>
+                        <p class="small text-dark mb-0">La configuración de moneda e impuestos es la base legal de tu sistema. Una vez configurada, todas las nuevas facturas usarán estos valores automáticamente para que no tengas que calcular nada a mano.</p>
+                        <hr class="text-info border-info">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Pie de Página Legal</label>
+                            <textarea name="invoice_footer" class="form-control border-0 bg-white" rows="5" placeholder="Ej: Gracias por confiar en nosotros. Este recibo no es válido para crédito fiscal.">{{ setting.invoice_footer }}</textarea>
+                            <small class="text-muted mt-1 d-block">Aparecerá al final de tus documentos impresos.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Versión para móviles (sin sticky) -->
+                <div class="card shadow-sm border-0 bg-info-subtle border-info border-opacity-25 mb-4 d-lg-none">
+                    <div class="card-body">
+                        <div class="mb-0">
+                            <label class="form-label small fw-bold text-dark">Pie de Página Legal</label>
+                            <textarea name="invoice_footer" class="form-control border-0 bg-white" rows="3">{{ setting.invoice_footer }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

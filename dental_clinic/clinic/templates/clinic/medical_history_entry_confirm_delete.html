@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>¿Eliminar entrada?</h1>
+<p>¿Estás segura de que quieres eliminar la entrada "{{ entry.title }}" del historial de {{ patient.first_name }} {{ patient.last_name }}?</p>
+
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+    <a href="{% url 'patient_medical_history' patient.pk %}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

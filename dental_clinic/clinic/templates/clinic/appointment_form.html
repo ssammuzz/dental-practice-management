@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">
+                <i class="bi bi-calendar-event me-2 text-primary"></i>
+                {% if form.instance.pk %}Editar{% else %}Programar{% endif %} Cita
+            </h1>
+            <button type="button" onclick="history.back()" class="btn btn-sm btn-outline-secondary">Cancelar</button>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">{{ field.label }}</label>
+                            <div class="{% if field.name == 'date' or field.name == 'time' %}input-group{% endif %}">
+                                {% if field.name == 'date' %}
+                                    <span class="input-group-text bg-white"><i class="bi bi-calendar-date"></i></span>
+                                {% elif field.name == 'time' %}
+                                    <span class="input-group-text bg-white"><i class="bi bi-clock"></i></span>
+                                {% endif %}
+                                {{ field }}
+                            </div>
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                            <i class="bi bi-check2-circle me-2"></i>Agendar Cita
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

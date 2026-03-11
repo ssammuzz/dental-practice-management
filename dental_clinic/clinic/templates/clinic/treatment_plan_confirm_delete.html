@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Eliminar Plan de Tratamiento</h1>
+<div class="card border-danger mt-4 shadow">
+    <div class="card-header bg-danger text-white">¡ADVERTENCIA!</div>
+    <div class="card-body">
+        <p>¿Estás seguro de que deseas eliminar este plan de tratamiento completo? Esto borrará todos los tratamientos asociados.</p>
+        <p><strong>Paciente:</strong> {{ object.patient }}</p>
+        <p><strong>Fecha:</strong> {{ object.created_at|date:"d/m/Y" }}</p>
+        <br>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Confirmar Eliminación</button>
+            <button type="button" onclick="history.back()" class="btn btn-secondary">Cancelar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

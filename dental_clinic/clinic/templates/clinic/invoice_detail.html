@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .invoice-card { border: none; border-radius: 15px; overflow: hidden; }
+    .invoice-header { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; padding: 2.5rem; }
+    .status-badge { padding: 0.5rem 1.5rem; border-radius: 50px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .table-invoice thead { background-color: #f8f9fa; }
+    .total-section { background-color: #f8f9fa; border-radius: 10px; padding: 1.5rem; }
+    .payment-history-item { border-left: 3px solid #28a745; padding-left: 1rem; margin-bottom: 1rem; }
+    
+    @media print {
+        .d-print-none, .btn, .breadcrumb { display: none !important; }
+        .invoice-header { background: white !important; color: black !important; padding: 1rem 0 !important; border-bottom: 2px solid #eee; }
+        .card { border: none !important; box-shadow: none !important; }
+        body { background: white; }
+    }
+</style>
+
+<div class="container py-4">
+    <!-- Breadcrumb & Actions -->
+    <nav aria-label="breadcrumb" class="d-print-none mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'invoice_list' %}" class="text-decoration-none">Facturas</a></li>
+            <li class="breadcrumb-item active">Factura {{ invoice.number }}</li>
+        </ol>
+    </nav>
+
+    <div class="card invoice-card shadow-lg mb-5">
+        <!-- Invoice Header -->
+        <div class="invoice-header">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    {% if clinic.logo %}
+                        <img src="{{ clinic.logo.url }}" alt="Logo" style="max-height: 70px; filter: brightness(0) invert(1);" class="mb-3">
+                    {% endif %}
+                    <h2 class="mb-1 fw-bold">{{ clinic.name|default:"Clínica Dental" }}</h2>
+                    <p class="mb-0 opacity-75 small">
+                        {{ clinic.address }}<br>
+                        Tel: {{ clinic.phone }} | {{ clinic.email }}
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end mt-4 mt-md-0">
+                    <h1 class="display-5 fw-bold mb-0">FACTURA</h1>
+                    <p class="h4 mb-0 opacity-75">{{ invoice.number }}</p>
+                    <div class="mt-3">
+                        <span class="status-badge 
+                            {% if invoice.status == 'paid' %}bg-success
+                            {% elif invoice.status == 'partial' %}bg-info
+                            {% elif invoice.status == 'cancelled' %}bg-danger
+                            {% else %}bg-warning text-dark{% endif %}">
+                            {{ invoice.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <h6 class="text-muted text-uppercase fw-bold small mb-3">Facturar a:</h6>
+                    <h4 class="fw-bold mb-1">{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</h4>
+                    <p class="text-muted mb-0">{{ invoice.patient.phone }}</p>
+                    <p class="text-muted mb-0">{{ invoice.patient.email|default:"" }}</p>
+                </div>
+                <div class="col-md-6 text-md-end mt-4 mt-md-0">
+                    <div class="row">
+                        <div class="col-6 col-md-12">
+                            <h6 class="text-muted text-uppercase fw-bold small mb-1">Fecha Emisión:</h6>
+                            <p class="fw-bold">{{ invoice.date|date:"d M, Y" }}</p>
+                        </div>
+                        <div class="col-6 col-md-12 mt-md-3">
+                            <h6 class="text-muted text-uppercase fw-bold small mb-1">Vencimiento:</h6>
+                            <p class="fw-bold text-danger">{{ invoice.due_date|date:"d M, Y" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="table-responsive mb-5">
+                <table class="table table-invoice align-middle">
+                    <thead>
+                        <tr class="text-muted small text-uppercase">
+                            <th class="ps-0 py-3 border-0">Descripción del Servicio</th>
+                            <th class="text-center py-3 border-0">Cant.</th>
+                            <th class="text-end py-3 border-0">Precio Unit.</th>
+                            <th class="text-end pe-0 py-3 border-0">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in invoice.items.all %}
+                        <tr class="border-bottom">
+                            <td class="ps-0 py-4">
+                                <div class="fw-bold text-dark">{{ item.description }}</div>
+                                {% if item.discount > 0 %}
+                                    <small class="text-success">Descuento aplicado: {{ clinic.currency_symbol }}{{ item.discount }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ item.quantity }}</td>
+                            <td class="text-end">{{ clinic.currency_symbol }}{{ item.unit_price }}</td>
+                            <td class="text-end pe-0 fw-bold">{{ clinic.currency_symbol }}{{ item.subtotal }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals & Payments -->
+            <div class="row">
+                <div class="col-lg-6">
+                    <h6 class="fw-bold text-uppercase small mb-3">Historial de Pagos</h6>
+                    {% for p in invoice.payments.all %}
+                        <div class="payment-history-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-success">+ {{ clinic.currency_symbol }}{{ p.amount }}</span>
+                                <span class="text-muted small">{{ p.date|date:"d/m/Y H:i" }}</span>
+                            </div>
+                            <div class="small text-muted">
+                                Método: {{ p.get_method_display }} 
+                                {% if p.processed_by %} | Recibido por: {{ p.processed_by.get_full_name|default:p.processed_by.username }}{% endif %}
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted small italic">No se han registrado abonos a esta factura.</p>
+                    {% endfor %}
+                </div>
+                <div class="col-lg-5 offset-lg-1 mt-4 mt-lg-0">
+                    <div class="total-section">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal:</span>
+                            <span class="fw-bold">{{ clinic.currency_symbol }}{{ invoice.subtotal_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                            <span class="text-muted">{{ clinic.tax_name }} ({{ clinic.tax_percentage }}%):</span>
+                            <span class="fw-bold text-dark">+ {{ clinic.currency_symbol }}{{ invoice.tax_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 h4">
+                            <span class="fw-bold">TOTAL:</span>
+                            <span class="fw-bold text-primary">{{ clinic.currency_symbol }}{{ invoice.total_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-success mb-2">
+                            <span>Monto Pagado:</span>
+                            <span>- {{ clinic.currency_symbol }}{{ invoice.paid_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between h5 mt-3 pt-3 border-top {% if invoice.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                            <span class="fw-bold">SALDO PENDIENTE:</span>
+                            <span class="fw-bold">{{ clinic.currency_symbol }}{{ invoice.balance }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Notes -->
+            {% if invoice.notes or clinic.invoice_footer %}
+            <div class="mt-5 pt-4 border-top">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-2">Notas de Factura:</h6>
+                        <p class="small">{{ invoice.notes|default:"Sin observaciones adicionales." }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-2">Condiciones Legales:</h6>
+                        <p class="small text-muted">{{ clinic.invoice_footer|default:"Este documento es un comprobante de servicios realizados." }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Action Buttons (Floatable in screen, hidden in print) -->
+        <div class="card-footer bg-light p-4 d-print-none text-end">
+            <button onclick="window.print()" class="btn btn-dark px-4 me-2">
+                <i class="bi bi-printer me-2"></i>Imprimir Recibo
+            </button>
+            {% if invoice.status != 'paid' and invoice.status != 'cancelled' %}
+                <button type="button" class="btn btn-success px-4" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                    <i class="bi bi-cash-coin me-2"></i>Registrar Pago
+                </button>
+            {% endif %}
+            {% if invoice.status != 'cancelled' and invoice.paid_amount == 0 %}
+                <a href="{% url 'invoice_cancel' invoice.id %}" class="btn btn-outline-danger px-4 ms-2">
+                    <i class="bi bi-x-circle me-2"></i>Anular
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Registrar Pago (Menos Clics) -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold">Registrar Abono</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'add_payment' invoice.id %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3 text-center">
+                        <span class="text-muted small">Saldo Pendiente:</span>
+                        <h2 class="text-danger fw-bold">{{ clinic.currency_symbol }}{{ invoice.balance }}</h2>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Monto a recibir ({{ clinic.currency_code }})</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-0 bg-light">{{ clinic.currency_symbol }}</span>
+                            <input type="number" name="amount" step="0.01" max="{{ invoice.balance }}" value="{{ invoice.balance }}" class="form-control form-control-lg border-0 bg-light fw-bold" required>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Método</label>
+                            <select name="method" class="form-select border-0 bg-light">
+                                <option value="cash">Efectivo</option>
+                                <option value="card">Tarjeta</option>
+                                <option value="transfer">Transferencia</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Referencia</label>
+                            <input type="text" name="reference" class="form-control border-0 bg-light" placeholder="Nº Voucher">
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">Notas adicionales</label>
+                        <textarea name="notes" class="form-control border-0 bg-light" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-target="#paymentModal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary px-5 shadow">Confirmar Cobro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

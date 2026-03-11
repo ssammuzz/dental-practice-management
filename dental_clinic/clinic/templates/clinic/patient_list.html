@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0"><i class="bi bi-people me-2 text-primary"></i>Pacientes</h1>
+    <a href="{% url 'patient_create' %}" class="btn btn-primary shadow-sm">
+        <i class="bi bi-person-plus-fill me-2"></i>Nuevo Paciente
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body bg-light bg-opacity-50">
+        <form id="search-form" method="get" class="row g-2 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="search-input" name="q" class="form-control border-start-0 ps-0" placeholder="Buscar por nombre, apellido o teléfono..." value="{{ request.GET.q }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">Buscar</button>
+            </div>
+            {% if request.GET.q %}
+                <div class="col-12 mt-2">
+                    <span class="badge bg-secondary bg-opacity-10 text-dark p-2">
+                        Resultado de: "{{ request.GET.q }}"
+                        <a href="{% url 'patient_list' %}" class="text-danger ms-2 text-decoration-none"><i class="bi bi-x-circle-fill"></i></a>
+                    </span>
+                </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Paciente</th>
+                    <th>Contacto</th>
+                    <th>Email</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="patient-results">
+                {% include "clinic/patient_list_results.html" %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('search-input');
+        const resultsBody = document.getElementById('patient-results');
+
+        searchInput.addEventListener('input', function() {
+            const query = searchInput.value;
+            fetch(`?q=${query}`, {
+                headers: {
+                    'x-requested-with': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.text())
+            .then(html => {
+                resultsBody.innerHTML = html;
+            });
+        });
+    });
+</script>
+{% endblock %}

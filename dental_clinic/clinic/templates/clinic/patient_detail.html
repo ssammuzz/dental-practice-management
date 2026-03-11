@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <nav aria-label="breadcrumb" class="d-print-none">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{% url 'patient_list' %}" class="text-decoration-none">Pacientes</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Ficha del Paciente</li>
+            </ol>
+        </nav>
+        <h1 class="h2 mb-0">{{ patient.first_name }} {{ patient.last_name }}</h1>
+    </div>
+    <div class="d-print-none">
+        <a href="{% url 'patient_update' patient.pk %}" class="btn btn-outline-warning me-2">
+            <i class="bi bi-pencil me-1"></i> Editar Datos
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-dark">
+            <i class="bi bi-printer me-1"></i> Imprimir Ficha
+        </button>
+    </div>
+</div>
+
+<!-- Situación Financiera y Acciones Rápidas (Oculto al imprimir) -->
+<div class="row g-4 mb-4 d-print-none">
+    <div class="col-md-8">
+        <div class="card h-100 border-start {% if patient.total_debt > 0 %}border-danger{% else %}border-success{% endif %} border-4 shadow-sm">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="text-muted small fw-bold text-uppercase mb-1">Estado de Cuenta</h5>
+                    <h2 class="{% if patient.total_debt > 0 %}text-danger{% else %}text-success{% endif %} mb-0">
+                        ${{ patient.total_debt }}
+                    </h2>
+                    <p class="text-muted small mb-0 mt-1">Saldo pendiente acumulado</p>
+                </div>
+                <div class="text-end">
+                    <i class="bi {% if patient.total_debt > 0 %}bi-exclamation-circle text-danger{% else %}bi-check-circle text-success{% endif %} fs-1 opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-info border-opacity-25">
+            <div class="card-header bg-info bg-opacity-10 text-info fw-bold">
+                <i class="bi bi-lightning-charge-fill me-2"></i>Acciones Rápidas
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'appointment_create' %}?patient={{ patient.id }}" class="btn btn-sm btn-success text-white">
+                        <i class="bi bi-calendar-plus me-1"></i> Nueva Cita
+                    </a>
+                    <a href="{% url 'patient_diagnosis_create' patient.pk %}" class="btn btn-sm btn-info text-white">
+                        <i class="bi bi-clipboard-pulse me-1"></i> Nuevo Diagnóstico
+                    </a>
+                    <a href="{% url 'patient_treatment_plan_create' patient.pk %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-file-earmark-medical me-1"></i> Nuevo Plan
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Información Personal -->
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Datos de Contacto</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small text-uppercase fw-bold">Teléfono</label>
+                    <p class="mb-0 h6">{{ patient.phone }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small text-uppercase fw-bold">Email</label>
+                    <p class="mb-0">{{ patient.email|default:"No registrado" }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small text-uppercase fw-bold">Dirección</label>
+                    <p class="mb-0 small text-muted">{{ patient.address|default:"No registrada" }}</p>
+                </div>
+                <div class="mb-0">
+                    <label class="text-muted small text-uppercase fw-bold">Fecha Nacimiento</label>
+                    <p class="mb-0">{{ patient.birth_date|date:"d/m/Y"|default:"No registrada" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notas Generales -->
+        <div class="card shadow-sm border-warning border-opacity-50">
+            <div class="card-header bg-warning bg-opacity-10 text-dark fw-bold">
+                <i class="bi bi-sticky me-2"></i>Notas Médicas / Alergias
+            </div>
+            <div class="card-body">
+                <form action="{% url 'update_medical_history_notes' patient.pk %}" method="post" class="d-print-none">
+                    {% csrf_token %}
+                    <textarea name="notes" class="form-control mb-2 border-0 bg-light" rows="4" placeholder="Alergias, condiciones especiales...">{{ patient.medical_history.notes|default:"" }}</textarea>
+                    <button type="submit" class="btn btn-xs btn-warning w-100 py-1" style="font-size: 0.8rem;">Guardar Notas</button>
+                </form>
+                <div class="d-none d-print-block">
+                    {{ patient.medical_history.notes|linebreaks|default:"Sin notas relevantes." }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pestañas de Historial, Diagnósticos y Planes -->
+    <div class="col-md-8">
+        <!-- Panel de Atención Directa (Quick Attend) -->
+        <div class="card shadow-sm border-primary border-opacity-25 mb-4 d-print-none">
+            <div class="card-header bg-primary bg-opacity-10 text-primary fw-bold">
+                <i class="bi bi-person-check-fill me-2"></i>Atención Directa del Paciente
+            </div>
+            <div class="card-body">
+                <form action="{% url 'quick_patient_attend' patient.pk %}" method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold mb-1">Evolución de hoy (Nota clínica)</label>
+                            <textarea name="note_content" class="form-control" rows="2" placeholder="Ej: Ajuste de brackets, cambio de ligas..."></textarea>
+                        </div>
+                        
+                        <!-- Sugerencias basadas en lo que el paciente ya se está haciendo -->
+                        {% if pending_treatments %}
+                        <div class="col-12">
+                            <label class="form-label small fw-bold mb-1 text-primary">¿Repetir tratamiento del plan?</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for item in pending_treatments %}
+                                    <button type="submit" name="treatment_item_id" value="{{ item.id }}" class="btn btn-sm btn-outline-primary shadow-sm">
+                                        <i class="bi bi-plus-circle me-1"></i> {{ item.treatment.name }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                            <div class="form-text small">Haz click arriba para añadirlo rápido, o usa el buscador de abajo para algo nuevo.</div>
+                        </div>
+                        {% endif %}
+
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold mb-1">Añadir Tratamiento Nuevo / Extra (Instantáneo)</label>
+                            <div class="input-group">
+                                <select name="new_treatment_id" class="form-select">
+                                    <option value="">--- Buscar en el catálogo (ej: Limpieza, Resina...) ---</option>
+                                    {% for t in all_treatments %}
+                                        <option value="{{ t.id }}">{{ t.name }} - ${{ t.default_price }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="bi bi-check-lg me-1"></i> Guardar Atención
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-print-none">
+                <ul class="nav nav-tabs card-header-tabs" id="patientTab" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" id="history-tab" data-bs-toggle="tab" data-bs-target="#history" type="button" role="tab">Historial / Evolución</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="diagnosis-tab" data-bs-toggle="tab" data-bs-target="#diagnosis" type="button" role="tab">Diagnósticos</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="plans-tab" data-bs-toggle="tab" data-bs-target="#plans" type="button" role="tab">Planes y Cobros</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="patientTabContent">
+                    <!-- Tab: Historial -->
+                    <div class="tab-pane fade show active d-print-block" id="history" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0"><i class="bi bi-clock-history me-2 text-primary d-none d-print-inline"></i>HISTORIAL CLÍNICO / EVOLUCIÓN</h5>
+                            <a href="{% url 'add_medical_history_entry' patient.pk %}" class="btn btn-sm btn-outline-primary d-print-none">Añadir Entrada</a>
+                        </div>
+                        {% if medical_history_entries %}
+                            <div class="list-group list-group-flush border-top">
+                                {% for entry in medical_history_entries %}
+                                    <div class="list-group-item px-0 py-3">
+                                        <div class="d-flex justify-content-between">
+                                            <h6 class="text-primary mb-1 fw-bold">{{ entry.title }}</h6>
+                                            <span class="text-muted small">{{ entry.date|date:"d/m/Y" }}</span>
+                                        </div>
+                                        <p class="mb-2 small">{{ entry.description|linebreaksbr }}</p>
+                                        
+                                        {% if entry.attachments %}
+                                            <div class="mt-2 mb-2">
+                                                <a href="{{ entry.attachments.url }}" target="_blank">
+                                                    <img src="{{ entry.attachments.url }}" class="img-thumbnail" style="max-height: 120px; cursor: pointer;" alt="Adjunto historial">
+                                                </a>
+                                            </div>
+                                        {% endif %}
+
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="badge bg-light text-dark border">{{ entry.get_entry_type_display }}</span>
+                                            <div class="d-print-none">
+                                                {% if entry.attachments %}
+                                                    <a href="{{ entry.attachments.url }}" target="_blank" class="btn btn-xs btn-outline-info p-1"><i class="bi bi-paperclip"></i></a>
+                                                {% endif %}
+                                                <a href="{% url 'edit_medical_history_entry' entry.pk %}" class="text-warning ms-2"><i class="bi bi-pencil-square"></i></a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center py-4">No hay evoluciones registradas.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tab: Diagnósticos -->
+                    <div class="tab-pane fade d-print-block mt-4 pt-4 border-top" id="diagnosis" role="tabpanel">
+                        <h5 class="mb-3 fw-bold"><i class="bi bi-clipboard-pulse me-2 text-primary d-none d-print-inline"></i>DIAGNÓSTICOS</h5>
+                        {% if patient.diagnoses.all %}
+                            <div class="row g-3">
+                                {% for diagnosis in patient.diagnoses.all %}
+                                <div class="col-12">
+                                    <div class="p-3 bg-light rounded border">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="mb-0 fw-bold">{{ diagnosis.date|date:"d/m/Y" }}</h6>
+                                            <div class="d-print-none">
+                                                <a href="{% url 'diagnosis_update' diagnosis.pk %}" class="text-warning me-2"><i class="bi bi-pencil"></i></a>
+                                                <a href="{% url 'diagnosis_delete' diagnosis.pk %}" class="text-danger"><i class="bi bi-trash"></i></a>
+                                            </div>
+                                        </div>
+                                        <p class="small mb-2">{{ diagnosis.description }}</p>
+                                        {% if diagnosis.attachments %}
+                                            <div class="mt-2">
+                                                <p class="text-muted small mb-1">Evidencia/Imagen:</p>
+                                                <a href="{{ diagnosis.attachments.url }}" target="_blank">
+                                                    <img src="{{ diagnosis.attachments.url }}" class="img-thumbnail" style="max-height: 150px; cursor: pointer;" alt="Vista previa diagnótico">
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center py-4">Sin diagnósticos previos.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tab: Planes y Cobros -->
+                    <div class="tab-pane fade d-print-block mt-4 pt-4 border-top" id="plans" role="tabpanel">
+                        <h5 class="mb-3 fw-bold"><i class="bi bi-file-earmark-medical me-2 text-primary d-none d-print-inline"></i>PLANES Y COBROS</h5>
+                        
+                        <!-- Planes de Tratamiento -->
+                        <h6 class="mb-3 fw-bold text-muted small text-uppercase">Planes de Tratamiento</h6>
+                        {% for plan in patient.treatment_plans.all %}
+                            <div class="card mb-3 border border-light shadow-none bg-light bg-opacity-25">
+                                <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold">Plan del {{ plan.created_at|date:"d/m/Y" }}</div>
+                                        <div class="small text-muted">{{ plan.items.count }} tratamientos incluidos</div>
+                                    </div>
+                                    <a href="{% url 'treatment_plan_detail' plan.pk %}" class="btn btn-sm btn-primary d-print-none">Gestionar Plan</a>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted small text-center">No hay planes de tratamiento creados.</p>
+                        {% endfor %}
+
+                        <!-- Facturas / Historial de Cobros -->
+                        <h6 class="mt-4 mb-3 fw-bold text-muted small text-uppercase border-top pt-3">Historial de Facturas</h6>
+                        {% if patient.invoices.all %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Factura</th>
+                                            <th>Total</th>
+                                            <th>Saldo</th>
+                                            <th>Estado</th>
+                                            <th class="text-end d-print-none">Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for invoice in patient.invoices.all %}
+                                        <tr>
+                                            <td>{{ invoice.number }}</td>
+                                            <td>${{ invoice.total_amount }}</td>
+                                            <td class="text-danger"><strong>${{ invoice.balance }}</strong></td>
+                                            <td>
+                                                <span class="badge {% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'partial' %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                                                    {{ invoice.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end d-print-none">
+                                                <a href="{% url 'invoice_detail' invoice.pk %}" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">Ver</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small text-center">Sin facturas emitidas.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .btn-xs { padding: .125rem .25rem; font-size: .75rem; border-radius: .2rem; }
+    .nav-tabs .nav-link { border: none; color: var(--text-dark); font-weight: 500; }
+    .nav-tabs .nav-link.active { color: var(--primary-color); border-bottom: 3px solid var(--primary-color); background: none; }
+    
+    /* MEJORAS PARA IMPRESION */
+    @media print {
+        body { background-color: white !important; }
+        .d-print-none, .nav-tabs, .btn, form, .breadcrumb { display: none !important; }
+        .card { border: 1px solid #eee !important; box-shadow: none !important; margin-bottom: 20px !important; }
+        .col-md-4, .col-md-8 { width: 100% !important; flex: 0 0 100% !important; max-width: 100% !important; }
+        
+        /* Forzar que todas las pestañas se impriman una debajo de otra */
+        .tab-content > .tab-pane { 
+            display: block !important; 
+            opacity: 1 !important; 
+            visibility: visible !important;
+            border: none !important;
+            margin-top: 30px !important;
+        }
+        
+        /* Ocultar el 'Añadir Entrada' y botones similares en el PDF */
+        .btn-outline-primary, .btn-primary { display: none !important; }
+        
+        /* Asegurar que el texto sea negro y legible */
+        h1, h2, h3, h4, h5, h6, p, td, th { color: black !important; }
+        .badge { border: 1px solid #ccc !important; color: black !important; background: none !important; }
+    }
+</style>
+{% endblock %}
