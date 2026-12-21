@@ -22,7 +22,7 @@
                 <tr>
                     <td><strong>{{ t.name }}</strong></td>
                     <td>{{ t.description|truncatechars:100|default:"-" }}</td>
-                    <td>${{ t.default_price }}</td>
+                    <td>{{ currency_symbol }}{{ t.default_price }}</td>
                     <td>
                         <a href="{% url 'treatment_update' t.pk %}" class="btn btn-sm btn-warning">Editar</a>
                     </td>

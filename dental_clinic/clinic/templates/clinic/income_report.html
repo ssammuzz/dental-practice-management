@@ -11,7 +11,7 @@
         <div class="card bg-success text-white shadow">
             <div class="card-body text-center">
                 <h5 class="card-title">Recaudación Total</h5>
-                <h2 class="display-4">${{ total_income }}</h2>
+                <h2 class="display-4">{{ currency_symbol }}{{ total_income }}</h2>
             </div>
         </div>
     </div>
@@ -23,7 +23,7 @@
                     {% for m in by_method %}
                     <div class="col-md-4 text-center">
                         <h5>{{ m.method|capfirst }}</h5>
-                        <h3 class="text-primary">${{ m.total }}</h3>
+                        <h3 class="text-primary">{{ currency_symbol }}{{ m.total }}</h3>
                     </div>
                     {% empty %}
                     <p class="text-center text-muted">Sin datos suficientes este mes.</p>
@@ -54,7 +54,7 @@
                     <td>{{ p.invoice.patient }}</td>
                     <td>{{ p.invoice.id }}</td>
                     <td>{{ p.get_method_display }}</td>
-                    <td class="text-success"><strong>${{ p.amount }}</strong></td>
+                    <td class="text-success"><strong>{{ currency_symbol }}{{ p.amount }}</strong></td>
                 </tr>
                 {% empty %}
                 <tr>

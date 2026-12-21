@@ -69,12 +69,11 @@ Without any variable, the project runs in development mode.
 ## Limits
 
 - **No roles**: every user who signs in can see and change everything.
-- **Attachments**: they are only served in development mode, and without asking
-  for a login.
-- **Clinical history**: if the form has an error, the text typed is lost.
-- **Currency**: some pages always show `$`, whatever the clinic settings say.
-- **Tests**: they cover login, the calendar, treatment plans, invoices, payments
-  and local dates. They do not cover the clinical history or most forms.
+- **Attachments**: Django sends them itself, after checking the login. With many
+  users, a web server should do it.
+- **Tests**: they cover login, the calendar, clinical history, attachments,
+  treatment plans, invoices, payments, currency and local dates. They do not
+  cover most of the other forms.
 
 ## Who wrote what
 
@@ -86,3 +85,7 @@ history says who wrote each change.
 This repository is a separate copy made for my portfolio. The libraries included
 in `dental_clinic/static` keep their own licenses: see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE)
