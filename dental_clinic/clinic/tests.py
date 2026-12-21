@@ -10,7 +10,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import (
-    Appointment, ClinicSetting, Invoice, Patient, Treatment, TreatmentPlan, TreatmentPlanItem
+    Appointment, ClinicSetting, Invoice, MedicalHistory, Patient, Treatment, TreatmentPlan, TreatmentPlanItem
 )
 
 
@@ -224,3 +224,42 @@ class TreatmentPlanItemTests(ClinicTestCase):
         )
         self.item.refresh_from_db()
         self.assertEqual((response.status_code, self.item.status), (404, 'pending'))
+
+
+class MedicalHistoryTests(ClinicTestCase):
+    def setUp(self):
+        super().setUp()
+        self.history = MedicalHistory.objects.create(patient=self.patient, notes='Alergia a la penicilina')
+
+    def test_new_entry_is_saved_with_its_author(self):
+        response = self.client.post(
+            reverse('add_medical_history_entry', args=[self.patient.pk]),
+            {'entry_type': 'evolution', 'title': 'Control', 'description': 'Sin dolor'},
+        )
+        self.assertRedirects(response, reverse('patient_detail', args=[self.patient.pk]))
+        entry = self.history.entries.get()
+        self.assertEqual((entry.title, entry.created_by), ('Control', self.user))
+
+    def test_new_entry_without_title_keeps_the_text(self):
+        response = self.client.post(
+            reverse('add_medical_history_entry', args=[self.patient.pk]),
+            {'entry_type': 'evolution', 'title': '', 'description': 'Texto largo'},
+        )
+        self.assertContains(response, 'Texto largo')
+        self.assertTrue(response.context['form'].has_error('title'))
+        self.assertFalse(self.history.entries.exists())
+
+    def test_edit_without_title_keeps_the_new_text(self):
+        entry = self.history.entries.create(entry_type='evolution', title='Control', description='Antes')
+        response = self.client.post(
+            reverse('edit_medical_history_entry', args=[entry.pk]),
+            {'entry_type': 'evolution', 'title': '', 'description': 'Después'},
+        )
+        self.assertContains(response, 'Después')
+        self.assertTrue(response.context['form'].has_error('title'))
+        entry.refresh_from_db()
+        self.assertEqual((entry.title, entry.description), ('Control', 'Antes'))
+
+    def test_history_page_shows_the_general_notes(self):
+        response = self.client.get(reverse('patient_medical_history', args=[self.patient.pk]))
+        self.assertContains(response, 'Alergia a la penicilina')
