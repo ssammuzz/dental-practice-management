@@ -216,17 +216,21 @@
                                     </td>
                                     <td class="text-end pe-4 d-print-none">
                                         <div class="d-flex justify-content-end gap-2">
-                                            <a href="{% url 'toggle_treatment_item_status' item.pk %}" 
-                                               class="action-btn {% if item.status == 'completed' %}btn btn-outline-secondary{% else %}btn btn-success{% endif %}"
-                                               title="{% if item.status == 'completed' %}Marcar como pendiente{% else %}Marcar como terminado{% endif %}">
-                                                <i class="bi {% if item.status == 'completed' %}bi-arrow-counterclockwise{% else %}bi-check-lg{% endif %}"></i>
-                                            </a>
-                                            <a href="{% url 'delete_treatment_plan_item' item.pk %}" 
-                                               class="action-btn btn btn-outline-danger"
-                                               onclick="return confirm('¿Seguro que quieres quitar este tratamiento del plan?')"
-                                               title="Eliminar del plan">
-                                                <i class="bi bi-trash"></i>
-                                            </a>
+                                            <form method="post" action="{% url 'toggle_treatment_item_status' item.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit"
+                                                   class="action-btn {% if item.status == 'completed' %}btn btn-outline-secondary{% else %}btn btn-success{% endif %}"
+                                                   title="{% if item.status == 'completed' %}Marcar como pendiente{% else %}Marcar como terminado{% endif %}">
+                                                    <i class="bi {% if item.status == 'completed' %}bi-arrow-counterclockwise{% else %}bi-check-lg{% endif %}"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'delete_treatment_plan_item' item.pk %}"
+                                                  onsubmit="return confirm('¿Seguro que quieres quitar este tratamiento del plan?')">
+                                                {% csrf_token %}
+                                                <button type="submit" class="action-btn btn btn-outline-danger" title="Eliminar del plan">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

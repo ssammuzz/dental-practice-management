@@ -30,14 +30,17 @@
                     {% for item in items %}
                     <tr>
                         <td>
+                            {% if item in available_items %}
                             <input type="checkbox" name="items" value="{{ item.id }}" class="item-checkbox" 
                             {% if item.status == 'completed' %}checked{% endif %}>
+                            {% endif %}
                         </td>
                         <td>{{ item.treatment.name }}</td>
                         <td>
                             <span class="badge {% if item.status == 'completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
                                 {{ item.get_status_display }}
                             </span>
+                            {% if item not in available_items %}<span class="badge bg-secondary">Ya facturado</span>{% endif %}
                         </td>
                         <td>{{ item.quantity }}</td>
                         <td>${{ item.unit_price }}</td>

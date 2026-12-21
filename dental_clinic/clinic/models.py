@@ -166,6 +166,13 @@ class TreatmentPlan(models.Model):
         verbose_name_plural = "Planes de tratamiento"
 
 
+class TreatmentPlanItemQuerySet(models.QuerySet):
+    def not_invoiced(self):
+        """Ítems que no están en ninguna factura vigente (una anulada no cuenta)"""
+        active = InvoiceItem.objects.filter(treatment_item=models.OuterRef('pk')).exclude(invoice__status='cancelled')
+        return self.filter(~models.Exists(active))
+
+
 class TreatmentPlanItem(models.Model):
     """Ítem dentro de un plan de tratamiento (cada tratamiento con precio y estado)"""
     treatment_plan = models.ForeignKey(TreatmentPlan, on_delete=models.CASCADE, related_name='items', verbose_name="Plan de tratamiento")
@@ -181,6 +188,8 @@ class TreatmentPlanItem(models.Model):
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Estado")
     notes = models.TextField(blank=True, verbose_name="Notas")
+
+    objects = TreatmentPlanItemQuerySet.as_manager()
 
     def subtotal(self):
         return (self.unit_price * self.quantity) - self.discount

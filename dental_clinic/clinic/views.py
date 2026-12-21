@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import json
 
 from django.shortcuts import render, get_object_or_404, redirect
@@ -10,8 +10,10 @@ from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db import transaction
 from django.db.models import Sum, Q, F
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 
 from .models import (
@@ -28,7 +30,7 @@ from .utils import detect_country_financials
 # --- Dashboard ---
 @login_required
 def dashboard(request):
-    today = timezone.now().date()
+    today = timezone.localdate()
     first_day_month = today.replace(day=1)
     
     total_patients = Patient.objects.count()
@@ -38,7 +40,7 @@ def dashboard(request):
     all_invoices = Invoice.objects.exclude(status='cancelled')
     
     # 1. Ingresos del mes
-    monthly_payments = Payment.objects.filter(date__gte=first_day_month)
+    monthly_payments = Payment.objects.filter(date__date__gte=first_day_month)
     monthly_income = monthly_payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
     
     # 2. Deuda Facturada
@@ -50,7 +52,7 @@ def dashboard(request):
     total_overdue = sum(inv.balance() for inv in overdue_invoices)
     
     # 4. Realizado no facturado
-    realized_items = TreatmentPlanItem.objects.filter(status='completed', invoiceitem__isnull=True)
+    realized_items = TreatmentPlanItem.objects.not_invoiced().filter(status='completed')
     total_unbilled = sum(item.subtotal() for item in realized_items)
     
     return render(request, 'clinic/dashboard.html', {
@@ -277,6 +279,7 @@ def add_treatment_plan_item(request, plan_pk):
     return redirect('treatment_plan_detail', pk=plan_pk)
 
 @login_required
+@require_POST
 def toggle_treatment_item_status(request, pk):
     item = get_object_or_404(TreatmentPlanItem, pk=pk)
     item.status = 'pending' if item.status == 'completed' else 'completed'
@@ -284,6 +287,7 @@ def toggle_treatment_item_status(request, pk):
     return redirect('treatment_plan_detail', pk=item.treatment_plan.pk)
 
 @login_required
+@require_POST
 def delete_treatment_plan_item(request, pk):
     item = get_object_or_404(TreatmentPlanItem, pk=pk)
     plan_pk = item.treatment_plan.pk
@@ -309,8 +313,12 @@ def delete_treatment_plan_item(request, pk):
     item.delete()
 
     for invoice in invoices_to_update:
-        new_total = sum(i.subtotal() for i in invoice.items.all())
-        invoice.total_amount = new_total
+        # Se conserva la proporción de impuesto con la que se emitió la factura
+        old_subtotal = invoice.subtotal_amount
+        tax_rate = invoice.tax_amount / old_subtotal if old_subtotal else Decimal('0')
+        invoice.subtotal_amount = sum((i.subtotal() for i in invoice.items.all()), Decimal('0.00'))
+        invoice.tax_amount = (invoice.subtotal_amount * tax_rate).quantize(Decimal('0.01'), ROUND_HALF_UP)
+        invoice.total_amount = invoice.subtotal_amount + invoice.tax_amount
         invoice.save()
 
     messages.success(request, 'Tratamiento eliminado.')
@@ -347,53 +355,53 @@ def generate_invoice_from_plan(request, plan_pk):
     plan = get_object_or_404(TreatmentPlan, pk=plan_pk)
     clinic = ClinicSetting.objects.first() or ClinicSetting.objects.create(name="Mi Clínica Dental")
     items = plan.items.all()
-    default_due_date = timezone.now() + timedelta(days=30)
+    available_items = plan.items.not_invoiced()
+    default_due_date = timezone.localdate() + timedelta(days=30)
     
     if request.method == 'POST':
-        selected_item_ids = request.POST.getlist('items')
+        selected_item_ids = set(request.POST.getlist('items'))
         if not selected_item_ids:
             messages.error(request, "Debe seleccionar al menos un tratamiento.")
             return redirect('generate_invoice', plan_pk=plan_pk)
         
+        # Solo se aceptan ítems de este plan que no estén ya en una factura vigente
+        selected_items = [item for item in available_items if str(item.pk) in selected_item_ids]
+        if len(selected_items) != len(selected_item_ids):
+            messages.error(request, "Alguno de los tratamientos ya fue facturado o no pertenece a este plan.")
+            return redirect('generate_invoice', plan_pk=plan_pk)
+        
         due_date = request.POST.get('due_date')
         notes = request.POST.get('notes', '')
-        subtotal = Decimal('0.00')
+        subtotal = sum((item.subtotal() for item in selected_items), Decimal('0.00'))
+        tax_amount = (subtotal * clinic.tax_percentage / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
         
-        invoice = Invoice.objects.create(
-            patient=plan.patient,
-            treatment_plan=plan,
-            due_date=due_date,
-            notes=notes,
-            currency=clinic.currency_code,
-            status='pending'
-        )
-        
-        for item_id in selected_item_ids:
-            plan_item = get_object_or_404(TreatmentPlanItem, pk=item_id)
-            inv_item = InvoiceItem.objects.create(
-                invoice=invoice,
-                treatment_item=plan_item,
-                description=plan_item.treatment.name,
-                quantity=plan_item.quantity,
-                unit_price=plan_item.unit_price,
-                discount=plan_item.discount
+        with transaction.atomic():
+            invoice = Invoice.objects.create(
+                patient=plan.patient,
+                treatment_plan=plan,
+                due_date=due_date,
+                notes=notes,
+                currency=clinic.currency_code,
+                status='pending',
+                subtotal_amount=subtotal,
+                tax_amount=tax_amount,
+                total_amount=subtotal + tax_amount
             )
-            subtotal += inv_item.subtotal()
-        
-        tax_rate = clinic.tax_percentage / 100
-        tax_amount = subtotal * tax_rate
-        total = subtotal + tax_amount
-        
-        invoice.subtotal_amount = subtotal
-        invoice.tax_amount = tax_amount
-        invoice.total_amount = total
-        invoice.save()
+            for plan_item in selected_items:
+                InvoiceItem.objects.create(
+                    invoice=invoice,
+                    treatment_item=plan_item,
+                    description=plan_item.treatment.name,
+                    quantity=plan_item.quantity,
+                    unit_price=plan_item.unit_price,
+                    discount=plan_item.discount
+                )
         
         messages.success(request, f"Factura {invoice.number} generada correctamente.")
         return redirect('invoice_detail', pk=invoice.id)
     
     return render(request, 'clinic/invoice_generate_selection.html', {
-        'plan': plan, 'items': items, 'default_due_date': default_due_date, 'clinic': clinic
+        'plan': plan, 'items': items, 'available_items': available_items, 'default_due_date': default_due_date, 'clinic': clinic
     })
 
 @login_required
@@ -430,7 +438,7 @@ def invoice_cancel(request, pk):
 
 @login_required
 def income_report(request):
-    now = timezone.now()
+    now = timezone.localtime()
     payments = Payment.objects.filter(date__year=now.year, date__month=now.month)
     total_income = payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
     return render(request, 'clinic/income_report.html', {
@@ -439,7 +447,7 @@ def income_report(request):
 
 @login_required
 def unbilled_treatments_report(request):
-    unbilled_items = TreatmentPlanItem.objects.filter(status='completed', invoiceitem__isnull=True).select_related('treatment_plan__patient', 'treatment')
+    unbilled_items = TreatmentPlanItem.objects.not_invoiced().filter(status='completed').select_related('treatment_plan__patient', 'treatment')
     report = {}
     for item in unbilled_items:
         patient = item.treatment_plan.patient
@@ -500,9 +508,12 @@ def update_appointment_drag(request):
             
             appointment.date = dt.date()
             appointment.time = dt.time()
+            appointment.full_clean()  # save() no ejecuta clean(), donde está la regla de solapamiento
             appointment.save()
             
             return JsonResponse({'status': 'success'})
+        except ValidationError as e:
+            return JsonResponse({'status': 'error', 'message': ' '.join(e.messages)}, status=400)
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)
@@ -584,11 +595,11 @@ def quick_patient_attend(request, patient_pk):
     if request.method == 'POST':
         item_id = request.POST.get('treatment_item_id')
         new_treatment_id = request.POST.get('new_treatment_id')
-        note_content = request.POST.get('note_content')
+        note_content = request.POST.get('note_content', '')
         
         # 1. Procesar tratamiento existente del plan
         if item_id:
-            item = get_object_or_404(TreatmentPlanItem, pk=item_id)
+            item = get_object_or_404(TreatmentPlanItem, pk=item_id, treatment_plan__patient=patient)
             item.status = 'completed'
             item.save()
             
