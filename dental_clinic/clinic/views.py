@@ -551,7 +551,9 @@ def patient_medical_history(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     history, created = MedicalHistory.objects.get_or_create(patient=patient)
     entries = history.entries.all().order_by('-date')
-    return render(request, 'clinic/medical_history.html', {'patient': patient, 'entries': entries})
+    return render(request, 'clinic/medical_history.html', {
+        'patient': patient, 'medical_history': history, 'entries': entries,
+    })
 
 @login_required
 def add_medical_history_entry(request, pk):
@@ -565,7 +567,9 @@ def add_medical_history_entry(request, pk):
             entry.created_by = request.user
             entry.save()
             return redirect('patient_detail', pk=patient.pk)
-    return render(request, 'clinic/medical_history_entry_form.html', {'form': MedicalHistoryEntryForm(), 'patient': patient})
+    else:
+        form = MedicalHistoryEntryForm()
+    return render(request, 'clinic/medical_history_entry_form.html', {'form': form, 'patient': patient})
 
 @login_required
 def edit_medical_history_entry(request, entry_pk):
@@ -576,7 +580,11 @@ def edit_medical_history_entry(request, entry_pk):
             form.save()
             messages.success(request, 'Entrada actualizada.')
             return redirect('patient_detail', pk=entry.medical_history.patient.pk)
-    return render(request, 'clinic/medical_history_entry_form.html', {'form': MedicalHistoryEntryForm(instance=entry), 'patient': entry.medical_history.patient})
+    else:
+        form = MedicalHistoryEntryForm(instance=entry)
+    return render(request, 'clinic/medical_history_entry_form.html', {
+        'form': form, 'entry': entry, 'patient': entry.medical_history.patient,
+    })
 
 @login_required
 def delete_medical_history_entry(request, entry_pk):
