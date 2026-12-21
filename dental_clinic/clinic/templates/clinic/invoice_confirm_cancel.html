@@ -10,7 +10,7 @@
             <strong>Nota:</strong> Solo puedes anular facturas que no tengan pagos registrados. Si ya recibiste dinero, debes anular los pagos primero (opción disponible en futuras actualizaciones).
         </div>
         <p><strong>Paciente:</strong> {{ invoice.patient }}</p>
-        <p><strong>Total:</strong> ${{ invoice.total_amount }}</p>
+        <p><strong>Total:</strong> {{ currency_symbol }}{{ invoice.total_amount }}</p>
         
         <form method="post">
             {% csrf_token %}

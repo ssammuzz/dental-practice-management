@@ -128,7 +128,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-3">
                         <span class="text-muted">Total Presupuesto:</span>
-                        <span class="h5 fw-bold text-primary mb-0">${{ total_plan }}</span>
+                        <span class="h5 fw-bold text-primary mb-0">{{ currency_symbol }}{{ total_plan }}</span>
                     </div>
                     <hr class="text-muted opacity-25">
                     <p class="small text-muted mb-1">Notas Internas:</p>
@@ -149,7 +149,7 @@
                             <select name="treatment" class="form-select bg-light border-0" required>
                                 <option value="" disabled selected>Elegir tratamiento...</option>
                                 {% for t in treatments %}
-                                    <option value="{{ t.id }}">{{ t.name }} - ${{ t.default_price }}</option>
+                                    <option value="{{ t.id }}">{{ t.name }} - {{ currency_symbol }}{{ t.default_price }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -159,7 +159,7 @@
                                 <input type="number" name="quantity" value="1" min="1" class="form-control bg-light border-0 text-center">
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-bold">Descuento ($)</label>
+                                <label class="form-label small fw-bold">Descuento ({{ currency_symbol }})</label>
                                 <input type="number" name="discount" value="0.00" step="0.01" min="0" class="form-control bg-light border-0 text-center">
                             </div>
                         </div>
@@ -195,13 +195,13 @@
                                 <tr class="treatment-item {% if item.status == 'completed' %}completed{% else %}pending{% endif %}">
                                     <td class="ps-4">
                                         <div class="fw-bold">{{ item.treatment.name }}</div>
-                                        <div class="text-muted x-small">${{ item.unit_price }} c/u {% if item.discount > 0 %}- Descuento: ${{ item.discount }}{% endif %}</div>
+                                        <div class="text-muted x-small">{{ currency_symbol }}{{ item.unit_price }} c/u {% if item.discount > 0 %}- Descuento: {{ currency_symbol }}{{ item.discount }}{% endif %}</div>
                                     </td>
                                     <td class="text-center">
                                         <span class="badge bg-light text-dark border">{{ item.quantity }}</span>
                                     </td>
                                     <td class="text-end fw-bold text-primary">
-                                        ${{ item.subtotal }}
+                                        {{ currency_symbol }}{{ item.subtotal }}
                                     </td>
                                     <td class="text-center">
                                         {% if item.status == 'completed' %}
@@ -246,7 +246,7 @@
                             <tfoot class="bg-light">
                                 <tr>
                                     <td colspan="2" class="ps-4 py-3 fw-bold">TOTAL ESTIMADO</td>
-                                    <td class="text-end py-3 fw-bold text-primary h4 mb-0">${{ total_plan }}</td>
+                                    <td class="text-end py-3 fw-bold text-primary h4 mb-0">{{ currency_symbol }}{{ total_plan }}</td>
                                     <td colspan="2" class="d-print-none"></td>
                                 </tr>
                             </tfoot>

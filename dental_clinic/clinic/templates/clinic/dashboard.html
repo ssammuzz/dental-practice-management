@@ -17,7 +17,7 @@
                     </div>
                     <div class="text-muted small fw-bold text-uppercase">Ingresos del Mes</div>
                 </div>
-                <h2 class="mb-0">${{ monthly_income }}</h2>
+                <h2 class="mb-0">{{ currency_symbol }}{{ monthly_income }}</h2>
                 <div class="mt-3">
                     <a href="{% url 'income_report' %}" class="btn btn-sm btn-outline-success w-100">Ver Informe</a>
                 </div>
@@ -35,7 +35,7 @@
                     </div>
                     <div class="text-muted small fw-bold text-uppercase">Por Cobrar</div>
                 </div>
-                <h2 class="mb-0">${{ pending_payments }}</h2>
+                <h2 class="mb-0">{{ currency_symbol }}{{ pending_payments }}</h2>
                 <div class="mt-3">
                     <a href="{% url 'invoice_list' %}?status=pending" class="btn btn-sm btn-outline-primary w-100">Ver Facturas</a>
                 </div>
@@ -53,7 +53,7 @@
                     </div>
                     <div class="text-muted small fw-bold text-uppercase">Por Facturar</div>
                 </div>
-                <h2 class="mb-0">${{ unbilled_amount }}</h2>
+                <h2 class="mb-0">{{ currency_symbol }}{{ unbilled_amount }}</h2>
                 <div class="mt-3">
                     <a href="{% url 'unbilled_report' %}" class="btn btn-sm btn-outline-info w-100">Ver Detalles</a>
                 </div>
@@ -71,7 +71,7 @@
                     </div>
                     <div class="text-muted small fw-bold text-uppercase">Vencidas</div>
                 </div>
-                <h2 class="mb-0 text-danger">${{ overdue_payments }}</h2>
+                <h2 class="mb-0 text-danger">{{ currency_symbol }}{{ overdue_payments }}</h2>
                 <div class="mt-3">
                     <a href="{% url 'invoice_list' %}?status=overdue" class="btn btn-sm btn-outline-danger w-100">Gestionar</a>
                 </div>
@@ -152,7 +152,7 @@
                                 <div class="small text-muted">Venció: {{ inv.due_date|date:"d/m/Y" }}</div>
                             </div>
                             <div class="text-end">
-                                <div class="text-danger fw-bold">${{ inv.balance }}</div>
+                                <div class="text-danger fw-bold">{{ currency_symbol }}{{ inv.balance }}</div>
                                 <a href="{% url 'invoice_detail' inv.id %}?from=dashboard" class="btn btn-xs btn-outline-danger py-0 px-2 mt-1" style="font-size: 0.7rem;">Cobrar</a>
                             </div>
                         </div>

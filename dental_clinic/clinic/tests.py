@@ -1,12 +1,14 @@
 import json
+import tempfile
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from io import StringIO
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import (
@@ -263,3 +265,54 @@ class MedicalHistoryTests(ClinicTestCase):
     def test_history_page_shows_the_general_notes(self):
         response = self.client.get(reverse('patient_medical_history', args=[self.patient.pk]))
         self.assertContains(response, 'Alergia a la penicilina')
+
+
+class AttachmentTests(ClinicTestCase):
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        settings = override_settings(MEDIA_ROOT=folder.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.client.post(
+            reverse('add_medical_history_entry', args=[self.patient.pk]),
+            {
+                'entry_type': 'image', 'title': 'Radiografía', 'description': 'Ficticia',
+                'attachments': SimpleUploadedFile('radiografia.svg', b'<svg/>'),
+            },
+        )
+        self.url = MedicalHistory.objects.get().entries.get().attachments.url
+
+    def test_file_is_shown_after_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(b''.join(response.streaming_content), b'<svg/>')
+        self.assertEqual(response['Content-Security-Policy'], "script-src 'none'")
+
+    def test_file_asks_for_login(self):
+        self.client.logout()
+        response = self.client.get(self.url)
+        self.assertRedirects(response, f"{reverse('login')}?next={self.url}", fetch_redirect_response=False)
+
+    def test_path_outside_the_folder_is_rejected(self):
+        self.assertEqual(self.client.get('/media/../manage.py').status_code, 400)
+
+
+class CurrencyTests(ClinicTestCase):
+    def test_every_page_uses_the_symbol_of_the_clinic(self):
+        self.patient.delete()
+        call_command('seed_demo', stdout=StringIO())
+        ClinicSetting.objects.update(currency_symbol='Bs')
+        invoice = Invoice.objects.exclude(status='cancelled').first()
+        pages = [
+            reverse(name) for name in ('dashboard', 'invoice_list', 'income_report', 'treatment_list', 'unbilled_report')
+        ] + [
+            reverse('patient_detail', args=[invoice.patient.pk]),
+            reverse('invoice_detail', args=[invoice.pk]),
+            reverse('treatment_plan_detail', args=[TreatmentPlan.objects.first().pk]),
+        ]
+        for page in pages:
+            with self.subTest(page):
+                response = self.client.get(page)
+                self.assertRegex(response.content.decode(), r'Bs\d')
+                self.assertNotRegex(response.content.decode(), r'\$\s*\d|\(\$\)')

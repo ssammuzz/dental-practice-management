@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 import json
 
+from django.conf import settings
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,7 @@ from django.db import transaction
 from django.db.models import Sum, Q, F
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.static import serve
 from django.core.exceptions import ValidationError
 
 from .models import (
@@ -595,6 +597,16 @@ def delete_medical_history_entry(request, entry_pk):
         messages.success(request, 'Entrada eliminada.')
         return redirect('patient_detail', pk=patient_pk)
     return render(request, 'clinic/medical_history_entry_confirm_delete.html', {'entry': entry})
+
+# --- Archivos adjuntos ---
+@login_required
+def patient_file(request, path):
+    """Entrega un archivo subido solo a quien inició sesión."""
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    # Un archivo HTML o SVG no puede ejecutar código con la sesión de quien lo abre.
+    response['Content-Security-Policy'] = "script-src 'none'"
+    response['Cache-Control'] = 'private'
+    return response
 
 # --- ACCIÓN RÁPIDA ATENCIÓN ---
 @login_required

@@ -29,7 +29,7 @@
                 <div>
                     <h5 class="text-muted small fw-bold text-uppercase mb-1">Estado de Cuenta</h5>
                     <h2 class="{% if patient.total_debt > 0 %}text-danger{% else %}text-success{% endif %} mb-0">
-                        ${{ patient.total_debt }}
+                        {{ currency_symbol }}{{ patient.total_debt }}
                     </h2>
                     <p class="text-muted small mb-0 mt-1">Saldo pendiente acumulado</p>
                 </div>
@@ -143,7 +143,7 @@
                                 <select name="new_treatment_id" class="form-select">
                                     <option value="">--- Buscar en el catálogo (ej: Limpieza, Resina...) ---</option>
                                     {% for t in all_treatments %}
-                                        <option value="{{ t.id }}">{{ t.name }} - ${{ t.default_price }}</option>
+                                        <option value="{{ t.id }}">{{ t.name }} - {{ currency_symbol }}{{ t.default_price }}</option>
                                     {% endfor %}
                                 </select>
                                 <button type="submit" class="btn btn-primary px-4">
@@ -284,8 +284,8 @@
                                         {% for invoice in patient.invoices.all %}
                                         <tr>
                                             <td>{{ invoice.number }}</td>
-                                            <td>${{ invoice.total_amount }}</td>
-                                            <td class="text-danger"><strong>${{ invoice.balance }}</strong></td>
+                                            <td>{{ currency_symbol }}{{ invoice.total_amount }}</td>
+                                            <td class="text-danger"><strong>{{ currency_symbol }}{{ invoice.balance }}</strong></td>
                                             <td>
                                                 <span class="badge {% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'partial' %}bg-info{% else %}bg-warning text-dark{% endif %}">
                                                     {{ invoice.get_status_display }}

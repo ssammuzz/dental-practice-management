@@ -43,9 +43,9 @@
                             {% if item not in available_items %}<span class="badge bg-secondary">Ya facturado</span>{% endif %}
                         </td>
                         <td>{{ item.quantity }}</td>
-                        <td>${{ item.unit_price }}</td>
-                        <td>${{ item.discount }}</td>
-                        <td><strong>${{ item.subtotal }}</strong></td>
+                        <td>{{ currency_symbol }}{{ item.unit_price }}</td>
+                        <td>{{ currency_symbol }}{{ item.discount }}</td>
+                        <td><strong>{{ currency_symbol }}{{ item.subtotal }}</strong></td>
                     </tr>
                     {% endfor %}
                 </tbody>

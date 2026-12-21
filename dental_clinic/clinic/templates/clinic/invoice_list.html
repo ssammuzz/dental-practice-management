@@ -45,8 +45,8 @@
                             {{ inv.due_date|date:"d/m/Y" }}
                         </span>
                     </td>
-                    <td>${{ inv.total_amount }}</td>
-                    <td class="text-danger"><strong>${{ inv.balance }}</strong></td>
+                    <td>{{ currency_symbol }}{{ inv.total_amount }}</td>
+                    <td class="text-danger"><strong>{{ currency_symbol }}{{ inv.balance }}</strong></td>
                     <td>
                         <span class="badge 
                             {% if inv.status == 'paid' %}bg-success
